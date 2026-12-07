@@ -1,0 +1,1970 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>로또 6/45 추첨기</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;700;800;900&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: dark;
+    }
+
+    body {
+      font-family: 'Noto Sans KR', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #0b0c10;
+      background-image:
+        radial-gradient(ellipse 75% 55% at 50% 18%, rgba(64, 72, 92, 0.34) 0%, rgba(18, 20, 28, 0.85) 55%, #07080b 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* Studio subtle floor spotlight */
+    .studio-stage {
+      background: radial-gradient(circle at 50% 38%, rgba(255, 255, 255, 0.06) 0%, rgba(255, 255, 255, 0.01) 52%, transparent 72%);
+    }
+
+    /* 3D Glossy Lotto Ball styling for UI slots & history */
+    .lotto-ball-3d {
+      position: relative;
+      border-radius: 9999px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Inter', sans-serif;
+      font-weight: 900;
+      user-select: none;
+      box-shadow:
+        inset -4px -5px 9px rgba(0, 0, 0, 0.35),
+        inset 3px 4px 7px rgba(255, 255, 255, 0.55),
+        0 6px 14px rgba(0, 0, 0, 0.5);
+    }
+
+    .lotto-ball-3d::after {
+      content: '';
+      position: absolute;
+      top: 10%;
+      left: 18%;
+      width: 34%;
+      height: 20%;
+      border-radius: 9999px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.82), rgba(255, 255, 255, 0.05));
+      transform: rotate(-22deg);
+      pointer-events: none;
+    }
+
+    .lotto-ball-badge {
+      background: radial-gradient(circle at 35% 35%, #ffffff 0%, #f1f5f9 85%, #d6dce5 100%);
+      color: #111827;
+      border-radius: 9999px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.18);
+      line-height: 1;
+    }
+
+    /* Ball pop-in animation */
+    @keyframes ballPopIn {
+      0% {
+        transform: scale(0.25) rotate(-25deg);
+        opacity: 0;
+      }
+      65% {
+        transform: scale(1.14) rotate(5deg);
+        opacity: 1;
+      }
+      100% {
+        transform: scale(1) rotate(0deg);
+        opacity: 1;
+      }
+    }
+
+    .animate-ball-pop {
+      animation: ballPopIn 0.45s cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
+    }
+
+    /* Callout popup animation */
+    @keyframes calloutEnter {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -40%) scale(0.72);
+      }
+      20% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1.04);
+      }
+      35% {
+        transform: translate(-50%, -50%) scale(1);
+      }
+      85% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -58%) scale(0.92);
+      }
+    }
+
+    .callout-active {
+      animation: calloutEnter 1.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Bonus slot golden-red pulse ring */
+    .bonus-ring {
+      box-shadow:
+        0 0 0 2px rgba(251, 191, 36, 0.85),
+        0 0 18px rgba(239, 68, 68, 0.45);
+    }
+
+    /* Tactile glossy game buttons */
+    .btn-primary {
+      background: linear-gradient(180deg, #ef4444 0%, #dc2626 52%, #b91c1c 100%);
+      box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, 0.42),
+        0 6px 18px rgba(220, 38, 38, 0.42),
+        0 2px 4px rgba(0, 0, 0, 0.5);
+      transition: transform 0.14s ease, filter 0.15s ease, box-shadow 0.15s ease;
+    }
+    .btn-primary:hover:not(:disabled) {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+    .btn-primary:active:not(:disabled) {
+      transform: translateY(1px) scale(0.985);
+    }
+    .btn-primary:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      filter: grayscale(0.35);
+    }
+
+    .btn-auto {
+      background: linear-gradient(180deg, #f59e0b 0%, #d97706 55%, #b45309 100%);
+      box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, 0.42),
+        0 6px 18px rgba(217, 119, 6, 0.36),
+        0 2px 4px rgba(0, 0, 0, 0.5);
+      transition: transform 0.14s ease, filter 0.15s ease;
+    }
+    .btn-auto:hover:not(:disabled) {
+      filter: brightness(1.08);
+      transform: translateY(-1px);
+    }
+    .btn-auto:active:not(:disabled) {
+      transform: translateY(1px) scale(0.985);
+    }
+    .btn-auto:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+      filter: grayscale(0.35);
+    }
+
+    .btn-neutral {
+      background: linear-gradient(180deg, #2b313f 0%, #1d222d 100%);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.12),
+        0 4px 12px rgba(0, 0, 0, 0.35);
+      transition: transform 0.14s ease, background-color 0.15s ease, border-color 0.15s ease;
+    }
+    .btn-neutral:hover:not(:disabled) {
+      border-color: rgba(255, 255, 255, 0.28);
+      background: linear-gradient(180deg, #353c4d 0%, #242a38 100%);
+      transform: translateY(-1px);
+    }
+    .btn-neutral:active:not(:disabled) {
+      transform: translateY(1px) scale(0.985);
+    }
+    .btn-neutral:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+
+    /* Custom subtle scrollbar for history */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.03);
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.18);
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="text-slate-100 antialiased selection:bg-red-500/30">
+  <!-- Main Container -->
+  <div class="max-w-6xl mx-auto px-4 sm:px-6 py-4 sm:py-6 flex flex-col gap-5">
+    
+    <!-- Top Header -->
+    <header class="flex flex-wrap items-center justify-between gap-3 bg-white/[0.04] border border-white/10 backdrop-blur-md rounded-2xl px-4 sm:px-6 py-3.5 shadow-xl">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-red-500 to-red-700 flex items-center justify-center shadow-lg shadow-red-900/40 border border-red-400/40">
+          <span class="font-black text-white text-sm tracking-tight">6/45</span>
+        </div>
+        <div>
+          <h1 class="text-lg sm:text-xl font-black tracking-tight text-white flex items-center gap-2">
+            로또 6/45 추첨기
+            <span id="statusBadge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30">
+              추첨 대기
+            </span>
+          </h1>
+          <p class="text-xs text-slate-400">1~45 에어믹스 물리 추첨 · 당첨번호 6개 + 보너스 1개</p>
+        </div>
+      </div>
+
+      <!-- Sound Toggle & Remaining Counter -->
+      <div class="flex items-center gap-2.5">
+        <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-xl bg-black/40 border border-white/10 text-xs text-slate-300">
+          <span class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+          <span>남은 공</span>
+          <strong id="remainingCount" class="text-white font-extrabold text-sm">45</strong>
+          <span class="text-slate-500">/ 45</span>
+        </div>
+        <button id="soundToggleBtn" type="button" class="btn-neutral px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold text-slate-100 flex items-center gap-2 cursor-pointer" aria-pressed="true">
+          <span id="soundIcon" class="text-base leading-none">🔊</span>
+          <span id="soundLabel">소리 켜짐</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main 2-Column Studio Grid -->
+    <main class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+      
+      <!-- Left / Center Hero: Physical Lotto Drawing Machine Canvas -->
+      <section class="lg:col-span-6 xl:col-span-5 flex flex-col items-center justify-center relative studio-stage bg-white/[0.025] border border-white/10 rounded-3xl p-3 sm:p-5 shadow-2xl overflow-hidden">
+        <!-- Studio Overhead Spotlight Glow -->
+        <div class="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 w-80 h-52 bg-white/10 blur-3xl rounded-full"></div>
+
+        <!-- Machine Canvas Wrapper (Maintains aspect ratio 460:670) -->
+        <div id="canvasContainer" class="relative w-full max-w-[390px] sm:max-w-[430px] aspect-[460/670] flex items-center justify-center">
+          <canvas id="lottoCanvas" class="w-full h-full block rounded-2xl"></canvas>
+
+          <!-- Spotlight Pop-up Callout Overlay -->
+          <div id="ballCallout" class="hidden pointer-events-none absolute top-[34%] left-1/2 -translate-x-1/2 -translate-y-1/2 z-20">
+            <div class="bg-slate-950/90 border border-white/25 backdrop-blur-md rounded-2xl px-5 py-3.5 shadow-2xl flex flex-col items-center gap-2 min-w-[168px]">
+              <span id="calloutLabel" class="text-xs font-extrabold tracking-wider uppercase text-amber-300">1번째 번호</span>
+              <div id="calloutBall" class="lotto-ball-3d w-16 h-16">
+                <span class="lotto-ball-badge w-9 h-9 text-xl font-black">14</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Color Legend Bar -->
+        <div class="w-full mt-2 pt-3 border-t border-white/10 flex flex-wrap items-center justify-center gap-x-3.5 gap-y-1.5 text-[11px] text-slate-400">
+          <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-full inline-block" style="background:#fbc400"></i>1~10</span>
+          <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-full inline-block" style="background:#69c8f2"></i>11~20</span>
+          <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-full inline-block" style="background:#ff7272"></i>21~30</span>
+          <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-full inline-block" style="background:#aaaaaa"></i>31~40</span>
+          <span class="flex items-center gap-1.5"><i class="w-2.5 h-2.5 rounded-full inline-block" style="background:#b0d840"></i>41~45</span>
+        </div>
+      </section>
+
+      <!-- Right Column: Result Board, Controls, and Draw History -->
+      <section class="lg:col-span-6 xl:col-span-7 flex flex-col gap-5">
+        
+        <!-- Result Board Card -->
+        <div class="bg-white/[0.04] border border-white/10 backdrop-blur-md rounded-3xl p-4 sm:p-6 shadow-2xl">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
+                <span>이번 회차 추첨 결과</span>
+                <span id="progressText" class="text-xs font-bold px-2 py-0.5 rounded-lg bg-white/10 text-slate-300">0 / 7</span>
+              </h2>
+              <p class="text-xs text-slate-400 mt-0.5">당첨 번호 6개가 먼저 뽑힌 뒤 마지막 7번째 보너스 번호가 추첨됩니다.</p>
+            </div>
+
+            <!-- Sort & Copy Buttons -->
+            <div class="flex items-center gap-2">
+              <button id="sortToggleBtn" type="button" disabled class="btn-neutral px-3 py-1.5 rounded-xl text-xs font-bold text-slate-200 flex items-center gap-1.5 cursor-pointer">
+                <span>↕</span>
+                <span id="sortBtnLabel">번호 정렬</span>
+              </button>
+              <button id="copyBtn" type="button" disabled class="btn-neutral px-3 py-1.5 rounded-xl text-xs font-bold text-slate-200 flex items-center gap-1.5 cursor-pointer">
+                <span>📋</span>
+                <span>번호 복사</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- 6 Main Slots + '+' + 1 Bonus Slot -->
+          <div class="bg-black/45 border border-white/10 rounded-2xl px-3 sm:px-5 py-5 flex items-center justify-between sm:justify-center gap-1.5 sm:gap-3 overflow-x-auto">
+            <div id="mainSlots" class="flex items-center gap-1.5 sm:gap-2.5">
+              <!-- Populated dynamically via JS -->
+            </div>
+
+            <!-- Plus Divider -->
+            <div class="flex flex-col items-center justify-center px-1 sm:px-2 shrink-0">
+              <span class="text-xl sm:text-2xl font-black text-slate-400 leading-none select-none">+</span>
+            </div>
+
+            <!-- Bonus Slot -->
+            <div class="flex flex-col items-center gap-1.5 shrink-0">
+              <div id="bonusSlot" class="w-11 h-11 sm:w-14 sm:h-14 rounded-full bg-slate-900/90 border-2 border-dashed border-amber-400/50 bonus-ring flex items-center justify-center relative">
+                <span class="text-[11px] font-bold text-amber-300/70">B</span>
+              </div>
+              <span class="text-[10px] sm:text-[11px] font-extrabold text-amber-300 tracking-wide">보너스</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Control Panel Card -->
+        <div class="bg-white/[0.04] border border-white/10 backdrop-blur-md rounded-3xl p-4 sm:p-6 shadow-2xl flex flex-col gap-3.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <!-- Draw 1 Ball -->
+            <button id="drawOneBtn" type="button" class="btn-primary w-full py-3.5 px-5 rounded-2xl text-white font-extrabold text-base flex items-center justify-center gap-2 cursor-pointer">
+              <span>🎱</span>
+              <span id="drawOneLabel">하나씩 뽑기 (1/7)</span>
+            </button>
+
+            <!-- Auto Draw Remaining -->
+            <button id="autoDrawBtn" type="button" class="btn-auto w-full py-3.5 px-5 rounded-2xl text-white font-extrabold text-base flex items-center justify-center gap-2 cursor-pointer">
+              <span id="autoDrawIcon">⚡</span>
+              <span id="autoDrawLabel">연속 자동 추첨</span>
+            </button>
+          </div>
+
+          <!-- Reset Button -->
+          <button id="resetBtn" type="button" class="btn-neutral w-full py-3 px-4 rounded-2xl text-slate-200 font-bold text-sm flex items-center justify-center gap-2 cursor-pointer">
+            <span>🔄</span>
+            <span>다시 추첨 (초기화)</span>
+          </button>
+        </div>
+
+        <!-- Draw History Card -->
+        <div class="bg-white/[0.04] border border-white/10 backdrop-blur-md rounded-3xl p-4 sm:p-6 shadow-2xl flex flex-col gap-3">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base font-extrabold text-white flex items-center gap-2">
+              <span>📜 추첨 기록</span>
+              <span id="historyCountBadge" class="text-xs font-bold px-2 py-0.5 rounded-lg bg-white/10 text-slate-300">0건</span>
+            </h2>
+            <button id="clearHistoryBtn" type="button" class="text-xs text-slate-400 hover:text-red-400 transition-colors font-semibold px-2 py-1 rounded-lg hover:bg-white/5 cursor-pointer hidden">
+              기록 지우기
+            </button>
+          </div>
+
+          <div id="historyList" class="flex flex-col gap-2.5 max-h-[250px] overflow-y-auto custom-scroll pr-1">
+            <div class="text-center py-7 text-xs sm:text-sm text-slate-500 bg-black/25 rounded-2xl border border-white/5">
+              7개 번호 추첨이 완료되면 이곳에 자동으로 기록됩니다.
+            </div>
+          </div>
+        </div>
+
+      </section>
+    </main>
+  </div>
+
+  <!-- Toast Notification (replaces alert) -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 translate-y-3 transition-all duration-300">
+    <div class="bg-slate-900/95 border border-white/20 text-white text-xs sm:text-sm font-bold px-4 py-2.5 rounded-full shadow-2xl flex items-center gap-2 backdrop-blur-md">
+      <span class="text-emerald-400">✔</span>
+      <span id="toastMessage">복사되었습니다.</span>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 한국 로또 6/45 에어믹스 추첨기 (Lotto 6/45 Physical Air-Mix Machine)
+     * - HTML5 Canvas 2D Physics + Realistic Machine Rendering
+     * - Web Audio API Procedural Sound Synthesizer
+     * - Strict No-Duplicate 6 Main + 1 Bonus Sequential Drawing
+     * ============================================================================
+     */
+
+    // --------------------------------------------------------------------------
+    // 1. Official Korean Lotto 6/45 Ball Color Mapping
+    // --------------------------------------------------------------------------
+    function getBallPalette(num) {
+      if (num <= 10) {
+        return { base: '#fbc400', light: '#ffe66d', dark: '#b58400' }; // Yellow
+      } else if (num <= 20) {
+        return { base: '#69c8f2', light: '#b5e6ff', dark: '#237fb0' }; // Blue
+      } else if (num <= 30) {
+        return { base: '#ff7272', light: '#ffb3b3', dark: '#b82e2e' }; // Red
+      } else if (num <= 40) {
+        return { base: '#aaaaaa', light: '#dddddd', dark: '#666666' }; // Gray
+      } else {
+        return { base: '#b0d840', light: '#dcf28d', dark: '#6a8c14' }; // Green
+      }
+    }
+
+    // --------------------------------------------------------------------------
+    // 2. Web Audio API Procedural Sound Synthesizer
+    // --------------------------------------------------------------------------
+    class LottoSoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+        this.airNodes = null;
+        this.rattleTimer = null;
+      }
+
+      init() {
+        try {
+          if (!this.ctx) {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              this.ctx = new AudioCtx();
+            }
+          }
+          if (this.ctx && this.ctx.state === 'suspended') {
+            this.ctx.resume();
+          }
+        } catch (err) {
+          console.warn('Web Audio initialization skipped:', err);
+        }
+      }
+
+      setEnabled(flag) {
+        this.enabled = flag;
+        if (!flag) {
+          this.stopMixingAir();
+        }
+      }
+
+      // Continuous soft air-blower whoosh + plastic ball tumble clicks
+      startMixingAir() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx || this.airNodes) return;
+
+        try {
+          const bufferSize = this.ctx.sampleRate * 2;
+          const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+          const output = noiseBuffer.getChannelData(0);
+          let lastOut = 0;
+          for (let i = 0; i < bufferSize; i++) {
+            const white = Math.random() * 2 - 1;
+            output[i] = (lastOut + 0.04 * white) / 1.04;
+            lastOut = output[i];
+          }
+
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = noiseBuffer;
+          noise.loop = true;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(340, this.ctx.currentTime);
+          filter.frequency.linearRampToValueAtTime(720, this.ctx.currentTime + 0.35);
+          filter.Q.value = 1.4;
+
+          const gain = this.ctx.createGain();
+          gain.gain.setValueAtTime(0.001, this.ctx.currentTime);
+          gain.gain.linearRampToValueAtTime(0.14, this.ctx.currentTime + 0.25);
+
+          noise.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.ctx.destination);
+          noise.start();
+
+          this.airNodes = { noise, filter, gain };
+
+          // Periodic gentle plastic ball click/rattle while mixing
+          this.rattleTimer = setInterval(() => {
+            if (this.enabled && this.ctx) {
+              this.playBallTumbleClick();
+            }
+          }, 85);
+        } catch (err) {
+          console.warn('Air sound error:', err);
+        }
+      }
+
+      stopMixingAir() {
+        if (this.rattleTimer) {
+          clearInterval(this.rattleTimer);
+          this.rattleTimer = null;
+        }
+        if (this.airNodes && this.ctx) {
+          try {
+            const { noise, gain } = this.airNodes;
+            const now = this.ctx.currentTime;
+            gain.gain.cancelScheduledValues(now);
+            gain.gain.setValueAtTime(gain.gain.value, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+            setTimeout(() => {
+              try { noise.stop(); } catch (_) {}
+            }, 250);
+          } catch (_) {}
+          this.airNodes = null;
+        }
+      }
+
+      playBallTumbleClick() {
+        if (!this.enabled || !this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'triangle';
+          const baseFreq = 900 + Math.random() * 900;
+          osc.frequency.setValueAtTime(baseFreq, now);
+          osc.frequency.exponentialRampToValueAtTime(350, now + 0.025);
+
+          gain.gain.setValueAtTime(0.03 + Math.random() * 0.025, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.028);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.03);
+        } catch (_) {}
+      }
+
+      // Crisp upward pneumatic pop when ball enters top tube
+      playTubePop() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(280, now);
+          osc.frequency.exponentialRampToValueAtTime(760, now + 0.14);
+
+          gain.gain.setValueAtTime(0.16, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + 0.17);
+        } catch (_) {}
+      }
+
+      // Clear bell chime when ball lands on the display rail
+      playLandChime(drawIndex) {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          // Ascending bright pentatonic frequencies for draws 1..6, golden octave for bonus
+          const notes = [523.25, 587.33, 659.25, 783.99, 880.0, 987.77, 1046.5];
+          const freq = notes[Math.min(drawIndex, notes.length - 1)];
+
+          const osc1 = this.ctx.createOscillator();
+          const osc2 = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc1.type = 'sine';
+          osc2.type = 'triangle';
+          osc1.frequency.setValueAtTime(freq, now);
+          osc2.frequency.setValueAtTime(freq * 2, now);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.18, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+
+          osc1.connect(gain);
+          osc2.connect(gain);
+          gain.connect(this.ctx.destination);
+
+          osc1.start(now);
+          osc2.start(now);
+          osc1.stop(now + 0.58);
+          osc2.stop(now + 0.58);
+        } catch (_) {}
+      }
+
+      // Celebratory fanfare chord after 7th (bonus) ball completes
+      playFanfare() {
+        if (!this.enabled) return;
+        this.init();
+        if (!this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const chord = [523.25, 659.25, 783.99, 1046.5];
+          chord.forEach((freq, i) => {
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.type = 'triangle';
+            const start = now + i * 0.075;
+            osc.frequency.setValueAtTime(freq, start);
+
+            gain.gain.setValueAtTime(0.001, start);
+            gain.gain.linearRampToValueAtTime(0.15, start + 0.025);
+            gain.gain.exponentialRampToValueAtTime(0.001, start + 0.85);
+
+            osc.connect(gain);
+            gain.connect(this.ctx.destination);
+            osc.start(start);
+            osc.stop(start + 0.9);
+          });
+        } catch (_) {}
+      }
+    }
+
+    // --------------------------------------------------------------------------
+    // 3. Machine Geometry, Rail Path & Physics State
+    // --------------------------------------------------------------------------
+    const LOGICAL_W = 460;
+    const LOGICAL_H = 670;
+
+    // Sphere geometry (matching physical machine photo proportions)
+    const SPHERE_CX = 244;
+    const SPHERE_CY = 222;
+    const SPHERE_R = 130;
+    const BALL_R = 13.5;
+
+    // Platform & Trapezoid Pedestal geometry
+    const DECK_Y = 376;
+    const DECK_H = 26;
+    const PEDESTAL_TOP_Y = DECK_Y + DECK_H;
+    const PEDESTAL_BOT_Y = 646;
+
+    // Build smooth parametric path for the curved left-side wire guide rail
+    // Path goes:
+    // 1) Inside top of sphere -> straight up vertical extraction tube
+    // 2) Smooth curve around the left exterior of the sphere
+    // 3) Slight downward-sloping front display rail above the platform deck
+    function buildRailPath() {
+      const pts = [];
+
+      // Segment A: Rising inside vertical extraction tube (y: 125 -> 58)
+      const tubeSteps = 14;
+      for (let i = 0; i <= tubeSteps; i++) {
+        const t = i / tubeSteps;
+        pts.push({
+          x: SPHERE_CX,
+          y: 122 - t * 64,
+          segment: 'tube'
+        });
+      }
+
+      // Segment B: Top exit elbow from tube left into the outer arc
+      // Cubic bezier from (SPHERE_CX, 58) to arc start
+      const arcR = SPHERE_R + 34; // Outer wire track radius
+      const startAngle = -Math.PI * 0.62; // ~ -111 deg (upper left)
+      const endAngle = Math.PI * 0.72;    // ~ +130 deg (lower left)
+      const arcStartX = SPHERE_CX + Math.cos(startAngle) * arcR;
+      const arcStartY = SPHERE_CY + Math.sin(startAngle) * arcR;
+
+      const elbowSteps = 12;
+      for (let i = 1; i <= elbowSteps; i++) {
+        const t = i / elbowSteps;
+        const p0 = { x: SPHERE_CX, y: 58 };
+        const p1 = { x: SPHERE_CX - 26, y: 54 };
+        const p2 = { x: arcStartX + 18, y: arcStartY - 12 };
+        const p3 = { x: arcStartX, y: arcStartY };
+        const mt = 1 - t;
+        pts.push({
+          x: mt*mt*mt*p0.x + 3*mt*mt*t*p1.x + 3*mt*t*t*p2.x + t*t*t*p3.x,
+          y: mt*mt*mt*p0.y + 3*mt*mt*t*p1.y + 3*mt*t*t*p2.y + t*t*t*p3.y,
+          segment: 'rail'
+        });
+      }
+
+      // Segment C: Curved wire track sweeping counter-clockwise around the LEFT of the sphere
+      // Going from -111 deg -> -180 deg -> -232 deg (which is +128 deg)
+      const arcSteps = 44;
+      const a0 = -Math.PI * 0.62;
+      const a1 = -Math.PI * 1.29; // counter-clockwise around the left side
+      for (let i = 1; i <= arcSteps; i++) {
+        const t = i / arcSteps;
+        const ang = a0 + (a1 - a0) * t;
+        // Slight radius taper near bottom transition
+        const r = arcR - t * 4;
+        pts.push({
+          x: SPHERE_CX + Math.cos(ang) * r,
+          y: SPHERE_CY + Math.sin(ang) * r,
+          segment: 'rail'
+        });
+      }
+
+      // Segment D: Smooth transition into front sloping horizontal display rail
+      const lastArc = pts[pts.length - 1];
+      const railStartX = 152;
+      const railStartY = 342;
+      const railEndX = 374;
+      const railEndY = 365;
+
+      const transSteps = 10;
+      for (let i = 1; i <= transSteps; i++) {
+        const t = i / transSteps;
+        pts.push({
+          x: lastArc.x + (railStartX - lastArc.x) * t,
+          y: lastArc.y + (railStartY - lastArc.y) * t,
+          segment: 'rail'
+        });
+      }
+
+      const displaySteps = 26;
+      for (let i = 1; i <= displaySteps; i++) {
+        const t = i / displaySteps;
+        pts.push({
+          x: railStartX + (railEndX - railStartX) * t,
+          y: railStartY + (railEndY - railStartY) * t,
+          segment: 'display'
+        });
+      }
+
+      // Compute cumulative arc length for constant-speed / eased sampling
+      let totalLen = 0;
+      pts[0].dist = 0;
+      for (let i = 1; i < pts.length; i++) {
+        const dx = pts[i].x - pts[i - 1].x;
+        const dy = pts[i].y - pts[i - 1].y;
+        totalLen += Math.hypot(dx, dy);
+        pts[i].dist = totalLen;
+      }
+
+      return { pts, totalLen, railStartX, railStartY, railEndX, railEndY };
+    }
+
+    const RAIL = buildRailPath();
+
+    // Sample a point along the rail at normalized distance s in [0, 1]
+    function sampleRail(s) {
+      const target = Math.max(0, Math.min(1, s)) * RAIL.totalLen;
+      const pts = RAIL.pts;
+      for (let i = 1; i < pts.length; i++) {
+        if (pts[i].dist >= target) {
+          const segLen = pts[i].dist - pts[i - 1].dist || 1;
+          const ratio = (target - pts[i - 1].dist) / segLen;
+          return {
+            x: pts[i - 1].x + (pts[i].x - pts[i - 1].x) * ratio,
+            y: pts[i - 1].y + (pts[i].y - pts[i - 1].y) * ratio,
+            segment: pts[i].segment
+          };
+        }
+      }
+      return pts[pts.length - 1];
+    }
+
+    // Generate static glittering facets on the trapezoid red pedestal stand
+    function generateGlitterFacets() {
+      const facets = [];
+      const count = 290;
+      for (let i = 0; i < count; i++) {
+        const u = Math.random(); // vertical 0..1
+        const v = Math.random(); // horizontal 0..1 inside red trapezoid
+        const y = PEDESTAL_TOP_Y + 6 + u * (PEDESTAL_BOT_Y - PEDESTAL_TOP_Y - 12);
+        const halfTop = 94;
+        const halfBot = 123;
+        const halfW = halfTop + (halfBot - halfTop) * u;
+        const x = SPHERE_CX + (v * 2 - 1) * (halfW - 4);
+        facets.push({
+          x,
+          y,
+          size: 1.2 + Math.random() * 2.5,
+          phase: Math.random() * Math.PI * 2,
+          speed: 1.4 + Math.random() * 2.8,
+          isHighlight: Math.random() > 0.72
+        });
+      }
+      return facets;
+    }
+
+    const GLITTER_FACETS = generateGlitterFacets();
+
+    // --------------------------------------------------------------------------
+    // 4. Main Application State
+    // --------------------------------------------------------------------------
+    const sound = new LottoSoundEngine();
+
+    const state = {
+      balls: [],            // Remaining physical balls inside the acrylic sphere
+      drawnMain: [],        // 6 main winning numbers in drawn order
+      bonusNum: null,       // 7th bonus number
+      railBalls: [],        // Drawn balls resting visually on the front horizontal wire rail
+      travelingBall: null,  // Currently extracting ball animating along the rail
+      isMixing: false,      // True while air-blower is actively mixing balls
+      isDrawing: false,     // True during a single ball draw cycle
+      isAutoDrawing: false, // True during continuous auto draw
+      autoTimer: null,
+      isSorted: false,      // Toggle ascending sort for the 6 main numbers
+      history: [],          // Completed 7-number draw rounds
+      roundCounter: 0
+    };
+
+    // Initialize 45 numbered balls inside the sphere
+    function createInitialBalls() {
+      const list = [];
+      for (let n = 1; n <= 45; n++) {
+        const palette = getBallPalette(n);
+        // Arrange in layered rows near the bottom of the sphere
+        const row = Math.floor((n - 1) / 9);
+        const col = (n - 1) % 9;
+        const jitterX = (Math.random() - 0.5) * 14;
+        const jitterY = (Math.random() - 0.5) * 10;
+        const startX = SPHERE_CX - 76 + col * 19 + jitterX;
+        const startY = SPHERE_CY + 10 + row * 21 + jitterY;
+        list.push({
+          num: n,
+          x: startX,
+          y: startY,
+          vx: (Math.random() - 0.5) * 1.5,
+          vy: (Math.random() - 0.5) * 1.5,
+          angle: (Math.random() - 0.5) * 0.5,
+          vAngle: 0,
+          palette
+        });
+      }
+      return list;
+    }
+
+    // --------------------------------------------------------------------------
+    // 5. Physics Simulation Inside the Acrylic Sphere
+    // --------------------------------------------------------------------------
+    function stepPhysics() {
+      const balls = state.balls;
+      const innerR = SPHERE_R - BALL_R - 4;
+      const subSteps = 2;
+
+      for (let s = 0; s < subSteps; s++) {
+        // 1) Apply forces (gravity, air-jet turbulence, damping)
+        for (let i = 0; i < balls.length; i++) {
+          const b = balls[i];
+          b.vy += 0.24 / subSteps; // Gravity
+
+          if (state.isMixing) {
+            const dx = b.x - SPHERE_CX;
+            const dy = b.y - SPHERE_CY;
+            // Strong upward air-jet from bottom center blower
+            if (Math.abs(dx) < 58 && dy > -10) {
+              const jetStrength = (1 - Math.abs(dx) / 62) * (1.2 + Math.random() * 1.35);
+              b.vy -= jetStrength / subSteps;
+              b.vx += ((Math.random() - 0.5) * 1.6 + (dx * 0.015)) / subSteps;
+            }
+            // Swirling vortex currents inside dome
+            const dist = Math.hypot(dx, dy) || 1;
+            const swirl = 0.22 / subSteps;
+            b.vx += (-dy / dist) * swirl + (Math.random() - 0.5) * 0.55;
+            b.vy += (dx / dist) * swirl * 0.65 + (Math.random() - 0.5) * 0.4;
+
+            // Clamp maximum velocity for smooth motion
+            const speed = Math.hypot(b.vx, b.vy);
+            if (speed > 13.5) {
+              b.vx = (b.vx / speed) * 13.5;
+              b.vy = (b.vy / speed) * 13.5;
+            }
+            b.vAngle += (Math.random() - 0.5) * 0.08;
+            b.vAngle *= 0.96;
+          } else {
+            // Calm settling damping when idle
+            b.vx *= 0.975;
+            b.vy *= 0.985;
+            b.vAngle *= 0.92;
+          }
+
+          b.x += b.vx / subSteps;
+          b.y += b.vy / subSteps;
+          b.angle += b.vAngle / subSteps;
+        }
+
+        // 2) Ball-to-ball collision resolution (2 passes for solid stacking)
+        const minDist = BALL_R * 2;
+        const restitution = state.isMixing ? 0.84 : 0.28;
+
+        for (let pass = 0; pass < 2; pass++) {
+          for (let i = 0; i < balls.length; i++) {
+            const a = balls[i];
+            for (let j = i + 1; j < balls.length; j++) {
+              const b = balls[j];
+              const dx = b.x - a.x;
+              const dy = b.y - a.y;
+              const distSq = dx * dx + dy * dy;
+
+              if (distSq > 0.0001 && distSq < minDist * minDist) {
+                const dist = Math.sqrt(distSq);
+                const nx = dx / dist;
+                const ny = dy / dist;
+                const overlap = (minDist - dist) * 0.5;
+
+                // Separate overlapping balls
+                a.x -= nx * overlap;
+                a.y -= ny * overlap;
+                b.x += nx * overlap;
+                b.y += ny * overlap;
+
+                // Relative velocity impulse
+                const rvx = b.vx - a.vx;
+                const rvy = b.vy - a.vy;
+                const velAlongNormal = rvx * nx + rvy * ny;
+
+                if (velAlongNormal < 0) {
+                  const impulse = -(1 + restitution) * velAlongNormal * 0.5;
+                  a.vx -= impulse * nx;
+                  a.vy -= impulse * ny;
+                  b.vx += impulse * nx;
+                  b.vy += impulse * ny;
+                }
+              }
+            }
+          }
+        }
+
+        // 3) Circular Acrylic Sphere Wall Constraint
+        const wallRestitution = state.isMixing ? 0.78 : 0.3;
+        for (let i = 0; i < balls.length; i++) {
+          const b = balls[i];
+          const dx = b.x - SPHERE_CX;
+          const dy = b.y - SPHERE_CY;
+          const dist = Math.hypot(dx, dy);
+
+          if (dist > innerR) {
+            const nx = dx / dist;
+            const ny = dy / dist;
+            b.x = SPHERE_CX + nx * innerR;
+            b.y = SPHERE_CY + ny * innerR;
+
+            const dot = b.vx * nx + b.vy * ny;
+            if (dot > 0) {
+              b.vx -= (1 + wallRestitution) * dot * nx;
+              b.vy -= (1 + wallRestitution) * dot * ny;
+              // Gentle tangential friction when idle
+              if (!state.isMixing) {
+                b.vx *= 0.92;
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // --------------------------------------------------------------------------
+    // 6. Canvas Renderer (Faithful Physical Lotto Machine Architecture)
+    // --------------------------------------------------------------------------
+    const canvas = document.getElementById('lottoCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function resizeCanvas() {
+      const rect = canvas.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+      ctx.setTransform(canvas.width / LOGICAL_W, 0, 0, canvas.height / LOGICAL_H, 0, 0);
+    }
+
+    // Draw a single 3D shaded lotto ball at (x, y)
+    function drawBall3D(x, y, r, num, palette, angle = 0) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Soft drop shadow
+      ctx.beginPath();
+      ctx.arc(1.5, 2.5, r, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.28)';
+      ctx.fill();
+
+      // Main 3D radial sphere gradient
+      const grad = ctx.createRadialGradient(-r * 0.32, -r * 0.35, r * 0.1, 0, 0, r);
+      grad.addColorStop(0, palette.light);
+      grad.addColorStop(0.45, palette.base);
+      grad.addColorStop(1, palette.dark);
+
+      ctx.beginPath();
+      ctx.arc(0, 0, r, 0, Math.PI * 2);
+      ctx.fillStyle = grad;
+      ctx.fill();
+
+      // Subtle rim outline
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.25)';
+      ctx.lineWidth = 0.8;
+      ctx.stroke();
+
+      // Rotate inner badge slightly for realistic tumbling feel
+      ctx.rotate(angle);
+
+      // Crisp white circular number badge
+      const badgeR = r * 0.58;
+      ctx.beginPath();
+      ctx.arc(0, 0, badgeR, 0, Math.PI * 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fill();
+
+      // Number text
+      ctx.fillStyle = '#111827';
+      ctx.font = `900 ${Math.round(r * 0.82)}px Inter, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(String(num), 0, 0.8);
+
+      // Unrotate for consistent studio specular highlight
+      ctx.rotate(-angle);
+
+      // Glossy top-left specular crescent
+      ctx.beginPath();
+      ctx.ellipse(-r * 0.28, -r * 0.42, r * 0.34, r * 0.17, -0.45, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.62)';
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    // Draw the Trapezoid Red Glitter Pedestal Stand with White Trim & Caster Wheels
+    function drawPedestal(timeSec) {
+      ctx.save();
+
+      // Floor ambient shadow
+      const floorShadow = ctx.createRadialGradient(SPHERE_CX, 656, 20, SPHERE_CX, 656, 175);
+      floorShadow.addColorStop(0, 'rgba(0, 0, 0, 0.85)');
+      floorShadow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = floorShadow;
+      ctx.beginPath();
+      ctx.ellipse(SPHERE_CX, 656, 170, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Caster wheels peeking at bottom left & right corners
+      const wheelPositions = [SPHERE_CX - 122, SPHERE_CX + 122];
+      wheelPositions.forEach((wx) => {
+        // Metallic bracket
+        ctx.fillStyle = '#52525b';
+        ctx.fillRect(wx - 7, PEDESTAL_BOT_Y - 2, 14, 8);
+        // Red/dark rubber wheel
+        ctx.beginPath();
+        ctx.arc(wx, PEDESTAL_BOT_Y + 9, 8, 0, Math.PI * 2);
+        ctx.fillStyle = '#7f1d1d';
+        ctx.fill();
+        ctx.strokeStyle = '#27272a';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        // Wheel hub
+        ctx.beginPath();
+        ctx.arc(wx, PEDESTAL_BOT_Y + 9, 2.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#d4d4d8';
+        ctx.fill();
+      });
+
+      // Outer Trapezoid Body (White/Silver Angled Trim Frame)
+      const topHalfOuter = 114;
+      const botHalfOuter = 146;
+      ctx.beginPath();
+      ctx.moveTo(SPHERE_CX - topHalfOuter, PEDESTAL_TOP_Y);
+      ctx.lineTo(SPHERE_CX + topHalfOuter, PEDESTAL_TOP_Y);
+      ctx.lineTo(SPHERE_CX + botHalfOuter, PEDESTAL_BOT_Y);
+      ctx.lineTo(SPHERE_CX - botHalfOuter, PEDESTAL_BOT_Y);
+      ctx.closePath();
+
+      const trimGrad = ctx.createLinearGradient(SPHERE_CX - botHalfOuter, 0, SPHERE_CX + botHalfOuter, 0);
+      trimGrad.addColorStop(0, '#cfd4dc');
+      trimGrad.addColorStop(0.12, '#f8fafc');
+      trimGrad.addColorStop(0.5, '#e2e8f0');
+      trimGrad.addColorStop(0.88, '#f8fafc');
+      trimGrad.addColorStop(1, '#bcc3ce');
+      ctx.fillStyle = trimGrad;
+      ctx.fill();
+
+      // Inner Red Glitter Trapezoid Front Panel
+      const topHalfRed = 96;
+      const botHalfRed = 126;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(SPHERE_CX - topHalfRed, PEDESTAL_TOP_Y + 2);
+      ctx.lineTo(SPHERE_CX + topHalfRed, PEDESTAL_TOP_Y + 2);
+      ctx.lineTo(SPHERE_CX + botHalfRed, PEDESTAL_BOT_Y - 2);
+      ctx.lineTo(SPHERE_CX - botHalfRed, PEDESTAL_BOT_Y - 2);
+      ctx.closePath();
+
+      const redGrad = ctx.createLinearGradient(SPHERE_CX, PEDESTAL_TOP_Y, SPHERE_CX, PEDESTAL_BOT_Y);
+      redGrad.addColorStop(0, '#c80815');
+      redGrad.addColorStop(0.35, '#e30b1c');
+      redGrad.addColorStop(0.75, '#b20512');
+      redGrad.addColorStop(1, '#85020b');
+      ctx.fillStyle = redGrad;
+      ctx.fill();
+      ctx.clip();
+
+      // Animated Sparkling Glitter Shimmer inside Red Panel
+      const shimmerBoost = state.isMixing ? 2.4 : 1.0;
+      for (let i = 0; i < GLITTER_FACETS.length; i++) {
+        const f = GLITTER_FACETS[i];
+        const wave = 0.5 + 0.5 * Math.sin(timeSec * f.speed * shimmerBoost + f.phase);
+        if (f.isHighlight) {
+          ctx.fillStyle = `rgba(255, 215, 220, ${0.18 + wave * 0.72})`;
+        } else {
+          ctx.fillStyle = `rgba(255, 65, 80, ${0.15 + wave * 0.5})`;
+        }
+        ctx.fillRect(f.x, f.y, f.size, f.size);
+      }
+
+      // Subtle glossy vertical sheen across glitter panel
+      const sheen = ctx.createLinearGradient(SPHERE_CX - 120, PEDESTAL_TOP_Y, SPHERE_CX + 120, PEDESTAL_BOT_Y);
+      sheen.addColorStop(0, 'rgba(255,255,255,0.14)');
+      sheen.addColorStop(0.45, 'rgba(255,255,255,0.0)');
+      sheen.addColorStop(0.55, 'rgba(255,255,255,0.08)');
+      sheen.addColorStop(1, 'rgba(0,0,0,0.22)');
+      ctx.fillStyle = sheen;
+      ctx.fillRect(SPHERE_CX - 140, PEDESTAL_TOP_Y, 280, PEDESTAL_BOT_Y - PEDESTAL_TOP_Y);
+
+      // Subtle inner shadow at top under the deck overhang
+      const topShadow = ctx.createLinearGradient(0, PEDESTAL_TOP_Y, 0, PEDESTAL_TOP_Y + 26);
+      topShadow.addColorStop(0, 'rgba(0, 0, 0, 0.55)');
+      topShadow.addColorStop(1, 'rgba(0, 0, 0, 0)');
+      ctx.fillStyle = topShadow;
+      ctx.fillRect(SPHERE_CX - 140, PEDESTAL_TOP_Y, 280, 28);
+      ctx.restore();
+
+      // Subtle silver inner bevel border around red panel
+      ctx.beginPath();
+      ctx.moveTo(SPHERE_CX - topHalfRed, PEDESTAL_TOP_Y + 2);
+      ctx.lineTo(SPHERE_CX + topHalfRed, PEDESTAL_TOP_Y + 2);
+      ctx.lineTo(SPHERE_CX + botHalfRed, PEDESTAL_BOT_Y - 2);
+      ctx.lineTo(SPHERE_CX - botHalfRed, PEDESTAL_BOT_Y - 2);
+      ctx.closePath();
+      ctx.strokeStyle = 'rgba(0,0,0,0.28)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // Black-and-White Horizontal Platform Deck
+      const deckW = 266;
+      const deckX = SPHERE_CX - deckW / 2;
+
+      // White upper deck plate
+      ctx.fillStyle = '#f1f5f9';
+      ctx.beginPath();
+      ctx.roundRect(deckX, DECK_Y, deckW, 9, [4, 4, 0, 0]);
+      ctx.fill();
+
+      // Matte black front fascia
+      const fasciaGrad = ctx.createLinearGradient(deckX, DECK_Y + 8, deckX + deckW, DECK_Y + DECK_H);
+      fasciaGrad.addColorStop(0, '#18181b');
+      fasciaGrad.addColorStop(0.5, '#27272a');
+      fasciaGrad.addColorStop(1, '#111113');
+      ctx.fillStyle = fasciaGrad;
+      ctx.beginPath();
+      ctx.roundRect(deckX, DECK_Y + 8, deckW, DECK_H - 8, [0, 0, 4, 4]);
+      ctx.fill();
+
+      // Highlight line between white top & black fascia
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.25)';
+      ctx.fillRect(deckX + 2, DECK_Y + 8, deckW - 4, 1);
+
+      // Dark Metallic Circular Base Blower Ring sitting on deck
+      const baseW = 128;
+      const baseH = 34;
+      const baseGrad = ctx.createLinearGradient(SPHERE_CX - baseW / 2, 0, SPHERE_CX + baseW / 2, 0);
+      baseGrad.addColorStop(0, '#18181b');
+      baseGrad.addColorStop(0.3, '#3f3f46');
+      baseGrad.addColorStop(0.65, '#1f2024');
+      baseGrad.addColorStop(1, '#09090b');
+      ctx.fillStyle = baseGrad;
+      ctx.beginPath();
+      ctx.roundRect(SPHERE_CX - baseW / 2, DECK_Y - baseH + 4, baseW, baseH, [8, 8, 2, 2]);
+      ctx.fill();
+
+      // Silver blower rim band
+      ctx.fillStyle = '#d4d4d8';
+      ctx.fillRect(SPHERE_CX - baseW / 2 + 2, DECK_Y - 5, baseW - 4, 4);
+
+      ctx.restore();
+    }
+
+    // Draw the Top Vertical Transparent Extraction Tube & Dark Cap Mechanism
+    function drawTopTube(isFrontPass) {
+      const tubeW = 36;
+      const tubeTop = 26;
+      const tubeBot = SPHERE_CY - SPHERE_R + 36;
+      const tubeX = SPHERE_CX - tubeW / 2;
+
+      ctx.save();
+      if (!isFrontPass) {
+        // Back wall of transparent acrylic tube
+        const tubeBg = ctx.createLinearGradient(tubeX, 0, tubeX + tubeW, 0);
+        tubeBg.addColorStop(0, 'rgba(255, 255, 255, 0.14)');
+        tubeBg.addColorStop(0.45, 'rgba(255, 255, 255, 0.04)');
+        tubeBg.addColorStop(1, 'rgba(255, 255, 255, 0.16)');
+        ctx.fillStyle = tubeBg;
+        ctx.beginPath();
+        ctx.roundRect(tubeX, tubeTop, tubeW, tubeBot - tubeTop, 6);
+        ctx.fill();
+
+        // Inner dark air-suction nozzle tube extending slightly inside dome
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.35)';
+        ctx.fillRect(tubeX + 4, SPHERE_CY - SPHERE_R - 4, tubeW - 8, 38);
+      } else {
+        // Front glass specular reflection on the extraction tube
+        const glassGrad = ctx.createLinearGradient(tubeX, 0, tubeX + tubeW, 0);
+        glassGrad.addColorStop(0, 'rgba(255, 255, 255, 0.38)');
+        glassGrad.addColorStop(0.22, 'rgba(255, 255, 255, 0.08)');
+        glassGrad.addColorStop(0.82, 'rgba(255, 255, 255, 0.05)');
+        glassGrad.addColorStop(1, 'rgba(255, 255, 255, 0.32)');
+        ctx.fillStyle = glassGrad;
+        ctx.beginPath();
+        ctx.roundRect(tubeX, tubeTop, tubeW, tubeBot - tubeTop, 6);
+        ctx.fill();
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+
+        // Acrylic collar flange where tube joins sphere
+        ctx.fillStyle = 'rgba(226, 232, 240, 0.34)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.48)';
+        ctx.beginPath();
+        ctx.roundRect(tubeX - 7, SPHERE_CY - SPHERE_R - 8, tubeW + 14, 12, 4);
+        ctx.fill();
+        ctx.stroke();
+
+        // Dark gray/black cylindrical cap mechanism angled on upper left of tube (signature detail from photo)
+        ctx.save();
+        ctx.translate(SPHERE_CX - 16, 48);
+        ctx.rotate(-0.32);
+        const capGrad = ctx.createLinearGradient(-16, -12, 16, 12);
+        capGrad.addColorStop(0, '#52525b');
+        capGrad.addColorStop(0.5, '#27272a');
+        capGrad.addColorStop(1, '#09090b');
+        ctx.fillStyle = capGrad;
+        ctx.beginPath();
+        ctx.roundRect(-22, -11, 44, 22, 10);
+        ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+        ctx.lineWidth = 1;
+        ctx.stroke();
+
+        // Front cap circle end
+        ctx.beginPath();
+        ctx.ellipse(-18, 0, 7, 10, 0, 0, Math.PI * 2);
+        ctx.fillStyle = '#3f3f46';
+        ctx.fill();
+        ctx.restore();
+      }
+      ctx.restore();
+    }
+
+    // Draw the Transparent Acrylic Sphere (Back Layer)
+    function drawSphereBack(timeSec) {
+      ctx.save();
+
+      // Subtle ambient glow behind sphere
+      const backGlow = ctx.createRadialGradient(SPHERE_CX, SPHERE_CY, SPHERE_R * 0.4, SPHERE_CX, SPHERE_CY, SPHERE_R * 1.15);
+      backGlow.addColorStop(0, 'rgba(255, 255, 255, 0.06)');
+      backGlow.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = backGlow;
+      ctx.beginPath();
+      ctx.arc(SPHERE_CX, SPHERE_CY, SPHERE_R * 1.15, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Sphere dark interior tint
+      const bgGrad = ctx.createRadialGradient(SPHERE_CX - 30, SPHERE_CY - 35, 10, SPHERE_CX, SPHERE_CY, SPHERE_R);
+      bgGrad.addColorStop(0, 'rgba(255, 255, 255, 0.09)');
+      bgGrad.addColorStop(0.72, 'rgba(18, 22, 32, 0.45)');
+      bgGrad.addColorStop(1, 'rgba(120, 135, 165, 0.25)');
+      ctx.fillStyle = bgGrad;
+      ctx.beginPath();
+      ctx.arc(SPHERE_CX, SPHERE_CY, SPHERE_R, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Subtle upward air stream lines when mixing
+      if (state.isMixing) {
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(SPHERE_CX, SPHERE_CY, SPHERE_R - 4, 0, Math.PI * 2);
+        ctx.clip();
+
+        ctx.strokeStyle = 'rgba(200, 230, 255, 0.18)';
+        ctx.lineWidth = 2;
+        for (let i = -2; i <= 2; i++) {
+          const offset = ((timeSec * 280 + i * 47) % 180);
+          const x = SPHERE_CX + i * 16 + Math.sin(timeSec * 8 + i) * 6;
+          const yBot = SPHERE_CY + SPHERE_R - offset;
+          ctx.beginPath();
+          ctx.moveTo(x, yBot);
+          ctx.lineTo(x + i * 3, yBot - 36);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      ctx.restore();
+    }
+
+    // Draw the Transparent Acrylic Sphere (Front Glass Specular Reflections & Rim)
+    function drawSphereFront() {
+      ctx.save();
+
+      // Outer acrylic glass rim highlight
+      ctx.beginPath();
+      ctx.arc(SPHERE_CX, SPHERE_CY, SPHERE_R, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.46)';
+      ctx.lineWidth = 2.6;
+      ctx.stroke();
+
+      // Inner refractive glass rim
+      ctx.beginPath();
+      ctx.arc(SPHERE_CX, SPHERE_CY, SPHERE_R - 4, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+
+      // Upper-left primary studio window specular arc
+      ctx.beginPath();
+      ctx.arc(SPHERE_CX, SPHERE_CY, SPHERE_R - 14, -Math.PI * 0.78, -Math.PI * 0.48);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.36)';
+      ctx.lineWidth = 11;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      // Upper-right soft studio highlight oval
+      ctx.save();
+      ctx.translate(SPHERE_CX + 62, SPHERE_CY - 62);
+      ctx.rotate(0.75);
+      const spotGrad = ctx.createRadialGradient(0, 0, 2, 0, 0, 32);
+      spotGrad.addColorStop(0, 'rgba(255, 255, 255, 0.42)');
+      spotGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+      ctx.fillStyle = spotGrad;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 30, 14, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Subtle center acrylic seam band (classic real acrylic sphere joint)
+      ctx.beginPath();
+      ctx.ellipse(SPHERE_CX, SPHERE_CY, SPHERE_R - 1, 24, -0.08, 0.12, Math.PI - 0.12);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.13)';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // Small circular access latch knob on right side of acrylic dome (matching photo)
+      ctx.beginPath();
+      ctx.arc(SPHERE_CX + SPHERE_R - 14, SPHERE_CY - 8, 9, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+      ctx.lineWidth = 1.5;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(SPHERE_CX + SPHERE_R - 14, SPHERE_CY - 8, 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.65)';
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    // Draw the Multi-Wire Chrome Curved Guide Rail & Front Display Track
+    function drawWireGuideRail(isFrontWires) {
+      ctx.save();
+      const pts = RAIL.pts;
+
+      // Filter only rail + display segments (exclude vertical tube interior)
+      const railPts = pts.filter(p => p.segment !== 'tube');
+      if (railPts.length < 2) {
+        ctx.restore();
+        return;
+      }
+
+      // Draw parallel metallic chrome rails offset perpendicular to the path
+      const offsets = isFrontWires ? [-10, 10] : [-15, 15];
+      offsets.forEach((offset, idx) => {
+        ctx.beginPath();
+        for (let i = 0; i < railPts.length; i++) {
+          const curr = railPts[i];
+          const prev = railPts[Math.max(0, i - 1)];
+          const next = railPts[Math.min(railPts.length - 1, i + 1)];
+          const tx = next.x - prev.x;
+          const ty = next.y - prev.y;
+          const len = Math.hypot(tx, ty) || 1;
+          const nx = -ty / len;
+          const ny = tx / len;
+
+          const px = curr.x + nx * offset;
+          const py = curr.y + ny * offset;
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+
+        ctx.strokeStyle = isFrontWires
+          ? (idx === 0 ? 'rgba(241, 245, 249, 0.88)' : 'rgba(203, 213, 225, 0.85)')
+          : 'rgba(148, 163, 184, 0.58)';
+        ctx.lineWidth = isFrontWires ? 2.4 : 1.9;
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.stroke();
+      });
+
+      // Draw circular chrome wire ring spacers along the curved rail
+      if (isFrontWires) {
+        const ringIndices = [8, 22, 36, 50, 62, 74];
+        ringIndices.forEach((idx) => {
+          if (idx >= railPts.length - 1) return;
+          const curr = railPts[idx];
+          const prev = railPts[idx - 1];
+          const next = railPts[idx + 1];
+          const angle = Math.atan2(next.y - prev.y, next.x - prev.x);
+
+          ctx.save();
+          ctx.translate(curr.x, curr.y);
+          ctx.rotate(angle);
+          ctx.beginPath();
+          ctx.ellipse(0, 0, 4.5, 15.5, 0, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(226, 232, 240, 0.82)';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+          ctx.restore();
+        });
+
+        // Right-end stopper cap on the front horizontal display rail
+        const endPt = railPts[railPts.length - 1];
+        ctx.fillStyle = '#e2e8f0';
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.roundRect(endPt.x + 8, endPt.y - 14, 7, 28, 3);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    // --------------------------------------------------------------------------
+    // 7. Traveling Ball Animation & Main Render Loop
+    // --------------------------------------------------------------------------
+    function updateTravelingBall(nowMs) {
+      const tb = state.travelingBall;
+      if (!tb) return;
+
+      const elapsed = nowMs - tb.startTime;
+      const duration = tb.duration;
+      let t = Math.min(1, elapsed / duration);
+
+      // Compute eased progress along the rail up to its target resting slot
+      // Stop position on the front horizontal rail depends on how many balls are already resting
+      const slotGapNorm = (BALL_R * 2 + 2.5) / RAIL.totalLen;
+      const targetS = 0.992 - tb.slotIndex * slotGapNorm;
+
+      // Custom piecewise easing:
+      // 0..0.24: Quick pneumatic pop up the extraction tube
+      // 0.24..0.92: Smooth gravity-accelerated roll down the curved left rail
+      // 0.92..1.0: Tiny elastic bounce settling against the stopper/previous ball
+      let s;
+      if (t < 0.24) {
+        const u = t / 0.24;
+        const eased = 1 - Math.pow(1 - u, 2);
+        s = eased * 0.16;
+      } else if (t < 0.92) {
+        const u = (t - 0.24) / 0.68;
+        const eased = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+        s = 0.16 + eased * (targetS - 0.16);
+      } else {
+        const u = (t - 0.92) / 0.08;
+        const bounce = Math.sin(u * Math.PI) * 0.009;
+        s = targetS - bounce;
+      }
+
+      const pos = sampleRail(s);
+      tb.x = pos.x;
+      tb.y = pos.y;
+      tb.angle = s * Math.PI * 10;
+
+      if (t >= 1) {
+        // Ball has landed on the front display rail!
+        const landedPos = sampleRail(targetS);
+        state.railBalls.push({
+          num: tb.num,
+          x: landedPos.x,
+          y: landedPos.y,
+          palette: tb.palette,
+          angle: 0
+        });
+        state.travelingBall = null;
+        onBallLanded(tb.num, tb.slotIndex);
+      }
+    }
+
+    function renderLoop(nowMs) {
+      const timeSec = nowMs * 0.001;
+
+      // Step physics & traveling animation
+      stepPhysics();
+      updateTravelingBall(nowMs);
+
+      // Clear canvas
+      ctx.clearRect(0, 0, LOGICAL_W, LOGICAL_H);
+
+      // 1. Trapezoid Red Glitter Pedestal Stand, Deck & Blower Base
+      drawPedestal(timeSec);
+
+      // 2. Back half of Curved Wire Guide Rail
+      drawWireGuideRail(false);
+
+      // 3. Back half of Top Extraction Tube & Acrylic Sphere
+      drawTopTube(false);
+      drawSphereBack(timeSec);
+
+      // 4. All Remaining Undrawn Physical Balls inside the Sphere
+      for (let i = 0; i < state.balls.length; i++) {
+        const b = state.balls[i];
+        drawBall3D(b.x, b.y, BALL_R, b.num, b.palette, b.angle);
+      }
+
+      // 5. Front Glass Reflections of Sphere & Top Extraction Tube
+      drawSphereFront();
+      drawTopTube(true);
+
+      // 6. Resting Drawn Balls lined up on the Front Horizontal Display Rail
+      for (let i = 0; i < state.railBalls.length; i++) {
+        const rb = state.railBalls[i];
+        drawBall3D(rb.x, rb.y, BALL_R - 0.5, rb.num, rb.palette, rb.angle);
+      }
+
+      // 7. Currently Traveling Extracted Ball along the Curved Rail
+      if (state.travelingBall) {
+        const tb = state.travelingBall;
+        drawBall3D(tb.x, tb.y, BALL_R - 0.5, tb.num, tb.palette, tb.angle);
+      }
+
+      // 8. Front Wires & Ring Spacers of the Curved Guide Rail (wraps over balls cleanly)
+      drawWireGuideRail(true);
+
+      requestAnimationFrame(renderLoop);
+    }
+
+    // --------------------------------------------------------------------------
+    // 8. Core Lottery Drawing Logic (Strict No-Duplicates, 6 Main + 1 Bonus)
+    // --------------------------------------------------------------------------
+    const ui = {
+      statusBadge: document.getElementById('statusBadge'),
+      remainingCount: document.getElementById('remainingCount'),
+      progressText: document.getElementById('progressText'),
+      mainSlots: document.getElementById('mainSlots'),
+      bonusSlot: document.getElementById('bonusSlot'),
+      drawOneBtn: document.getElementById('drawOneBtn'),
+      drawOneLabel: document.getElementById('drawOneLabel'),
+      autoDrawBtn: document.getElementById('autoDrawBtn'),
+      autoDrawIcon: document.getElementById('autoDrawIcon'),
+      autoDrawLabel: document.getElementById('autoDrawLabel'),
+      resetBtn: document.getElementById('resetBtn'),
+      sortToggleBtn: document.getElementById('sortToggleBtn'),
+      sortBtnLabel: document.getElementById('sortBtnLabel'),
+      copyBtn: document.getElementById('copyBtn'),
+      soundToggleBtn: document.getElementById('soundToggleBtn'),
+      soundIcon: document.getElementById('soundIcon'),
+      soundLabel: document.getElementById('soundLabel'),
+      historyList: document.getElementById('historyList'),
+      historyCountBadge: document.getElementById('historyCountBadge'),
+      clearHistoryBtn: document.getElementById('clearHistoryBtn'),
+      ballCallout: document.getElementById('ballCallout'),
+      calloutLabel: document.getElementById('calloutLabel'),
+      calloutBall: document.getElementById('calloutBall'),
+      toast: document.getElementById('toast'),
+      toastMessage: document.getElementById('toastMessage')
+    };
+
+    function getTotalDrawnCount() {
+      return state.drawnMain.length + (state.bonusNum !== null ? 1 : 0);
+    }
+
+    // Draw exactly ONE ball from the remaining undrawn pool
+    function drawSingleBall() {
+      const drawnCount = getTotalDrawnCount();
+      if (state.isDrawing || drawnCount >= 7 || state.balls.length === 0) return;
+
+      sound.init();
+      state.isDrawing = true;
+      state.isMixing = true;
+      sound.startMixingAir();
+      updateUI();
+
+      // Spin up the air-mix chamber briefly for dramatic realism
+      const mixDuration = state.isAutoDrawing ? 580 : 720;
+
+      setTimeout(() => {
+        // Strictly select 1 random ball from remaining undrawn pool & physically remove it
+        if (state.balls.length === 0) {
+          state.isDrawing = false;
+          state.isMixing = false;
+          sound.stopMixingAir();
+          updateUI();
+          return;
+        }
+
+        const randIdx = Math.floor(Math.random() * state.balls.length);
+        const [pickedBall] = state.balls.splice(randIdx, 1);
+
+        // Update remaining count immediately
+        ui.remainingCount.textContent = String(state.balls.length);
+
+        // Play pneumatic pop & start curved wire rail animation
+        sound.playTubePop();
+        state.travelingBall = {
+          num: pickedBall.num,
+          palette: pickedBall.palette,
+          slotIndex: drawnCount,
+          startTime: performance.now(),
+          duration: 920,
+          x: SPHERE_CX,
+          y: 122,
+          angle: 0
+        };
+      }, mixDuration);
+    }
+
+    // Triggered when the traveling ball finishes rolling onto the front rail
+    function onBallLanded(num, slotIndex) {
+      if (slotIndex < 6) {
+        state.drawnMain.push(num);
+      } else {
+        state.bonusNum = num;
+      }
+
+      sound.playLandChime(slotIndex);
+      showBallCallout(num, slotIndex);
+
+      const totalNow = getTotalDrawnCount();
+      state.isDrawing = false;
+
+      // If all 7 balls are drawn, finish round & record history
+      if (totalNow >= 7) {
+        stopAutoDraw();
+        state.isMixing = false;
+        sound.stopMixingAir();
+        setTimeout(() => sound.playFanfare(), 260);
+        recordHistoryRound();
+      } else if (!state.isAutoDrawing) {
+        // Calm air blower if manual single draw
+        state.isMixing = false;
+        sound.stopMixingAir();
+      }
+
+      renderResultSlots(slotIndex);
+      updateUI();
+
+      // If Auto Draw is active and more balls remain, schedule next ball (~1.8s total pacing)
+      if (state.isAutoDrawing && totalNow < 7) {
+        state.autoTimer = setTimeout(() => {
+          if (state.isAutoDrawing) {
+            drawSingleBall();
+          }
+        }, 320);
+      }
+    }
+
+    // Start or Stop continuous auto draw
+    function toggleAutoDraw() {
+      if (getTotalDrawnCount() >= 7) return;
+
+      if (state.isAutoDrawing) {
+        stopAutoDraw();
+        if (!state.isDrawing) {
+          state.isMixing = false;
+          sound.stopMixingAir();
+        }
+        updateUI();
+      } else {
+        sound.init();
+        state.isAutoDrawing = true;
+        updateUI();
+        if (!state.isDrawing) {
+          drawSingleBall();
+        }
+      }
+    }
+
+    function stopAutoDraw() {
+      state.isAutoDrawing = false;
+      if (state.autoTimer) {
+        clearTimeout(state.autoTimer);
+        state.autoTimer = null;
+      }
+    }
+
+    // Reset the round: drop all 45 balls back into the acrylic sphere
+    function resetRound() {
+      stopAutoDraw();
+      state.isDrawing = false;
+      state.isMixing = false;
+      state.travelingBall = null;
+      state.drawnMain = [];
+      state.bonusNum = null;
+      state.railBalls = [];
+      state.isSorted = false;
+      state.balls = createInitialBalls();
+      sound.stopMixingAir();
+
+      // Hide callout if showing
+      ui.ballCallout.classList.add('hidden');
+      ui.ballCallout.classList.remove('callout-active');
+
+      renderResultSlots(-1);
+      updateUI();
+      showToast('45개의 공이 추첨기에 다시 채워졌습니다.');
+    }
+
+    // --------------------------------------------------------------------------
+    // 9. UI Rendering: Result Slots, Callout, History, Clipboard & Toast
+    // --------------------------------------------------------------------------
+    function createBallHTML(num, sizeClasses = 'w-11 h-11 sm:w-14 sm:h-14', badgeClasses = 'w-6 h-6 sm:w-8 sm:h-8 text-sm sm:text-base', animate = false) {
+      const p = getBallPalette(num);
+      const animClass = animate ? 'animate-ball-pop' : '';
+      return `
+        <div class="lotto-ball-3d ${sizeClasses} ${animClass}" style="background: radial-gradient(circle at 32% 28%, ${p.light} 0%, ${p.base} 52%, ${p.dark} 100%);">
+          <span class="lotto-ball-badge ${badgeClasses}">${num}</span>
+        </div>
+      `;
+    }
+
+    function renderResultSlots(newlyAddedSlot = -1) {
+      const displayMain = state.isSorted
+        ? [...state.drawnMain].sort((a, b) => a - b)
+        : state.drawnMain;
+
+      let mainHtml = '';
+      for (let i = 0; i < 6; i++) {
+        const val = displayMain[i];
+        const shouldAnimate = !state.isSorted && newlyAddedSlot === i;
+        if (val !== undefined) {
+          mainHtml += `
+            <div class="flex flex-col items-center gap-1.5 shrink-0">
+              ${createBallHTML(val, 'w-11 h-11 sm:w-14 sm:h-14', 'w-6 h-6 sm:w-8 sm:h-8 text-sm sm:text-base', shouldAnimate)}
+              <span class="text-[10px] sm:text-[11px] font-bold text-slate-400">${i + 1}번</span>
+            </div>
+          `;
+        } else {
+          mainHtml += `
+            <div class="flex flex-col items-center gap-1.5 shrink-0">
+              <div class="w-11 h-11 sm:w-14 sm:h-14 rounded-full bg-slate-900/80 border-2 border-dashed border-white/15 flex items-center justify-center">
+                <span class="text-xs font-bold text-slate-600">${i + 1}</span>
+              </div>
+              <span class="text-[10px] sm:text-[11px] font-bold text-slate-600">${i + 1}번</span>
+            </div>
+          `;
+        }
+      }
+      ui.mainSlots.innerHTML = mainHtml;
+
+      // Render Bonus Slot
+      if (state.bonusNum !== null) {
+        ui.bonusSlot.className = 'w-11 h-11 sm:w-14 sm:h-14 rounded-full bonus-ring flex items-center justify-center relative';
+        ui.bonusSlot.innerHTML = createBallHTML(
+          state.bonusNum,
+          'w-11 h-11 sm:w-14 sm:h-14',
+          'w-6 h-6 sm:w-8 sm:h-8 text-sm sm:text-base',
+          newlyAddedSlot === 6
+        );
+      } else {
+        ui.bonusSlot.className = 'w-11 h-11 sm:w-14 sm:h-14 rounded-full bg-slate-900/90 border-2 border-dashed border-amber-400/50 bonus-ring flex items-center justify-center relative';
+        ui.bonusSlot.innerHTML = '<span class="text-[11px] font-bold text-amber-300/70">B</span>';
+      }
+    }
+
+    let calloutTimeout = null;
+    function showBallCallout(num, slotIndex) {
+      const p = getBallPalette(num);
+      ui.calloutLabel.textContent = slotIndex < 6 ? `${slotIndex + 1}번째 당첨 번호` : '★ 보너스 번호 ★';
+      ui.calloutLabel.className = slotIndex < 6
+        ? 'text-xs font-extrabold tracking-wider uppercase text-sky-300'
+        : 'text-xs font-extrabold tracking-wider uppercase text-amber-300';
+
+      ui.calloutBall.style.background = `radial-gradient(circle at 32% 28%, ${p.light} 0%, ${p.base} 52%, ${p.dark} 100%)`;
+      ui.calloutBall.innerHTML = `<span class="lotto-ball-badge w-9 h-9 text-xl font-black">${num}</span>`;
+
+      ui.ballCallout.classList.remove('hidden', 'callout-active');
+      // Force reflow to restart CSS keyframe animation
+      void ui.ballCallout.offsetWidth;
+      ui.ballCallout.classList.add('callout-active');
+
+      if (calloutTimeout) clearTimeout(calloutTimeout);
+      calloutTimeout = setTimeout(() => {
+        ui.ballCallout.classList.add('hidden');
+        ui.ballCallout.classList.remove('callout-active');
+      }, 1580);
+    }
+
+    function updateUI() {
+      const total = getTotalDrawnCount();
+      ui.remainingCount.textContent = String(state.balls.length);
+      ui.progressText.textContent = `${total} / 7`;
+
+      // Status Badge
+      if (state.isDrawing || state.isAutoDrawing) {
+        ui.statusBadge.textContent = '추첨 중...';
+        ui.statusBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-red-500/20 text-red-300 border border-red-400/40 animate-pulse';
+      } else if (total >= 7) {
+        ui.statusBadge.textContent = '추첨 완료';
+        ui.statusBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40';
+      } else {
+        ui.statusBadge.textContent = '추첨 대기';
+        ui.statusBadge.className = 'text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-400/30';
+      }
+
+      // Draw One Button
+      if (total >= 7) {
+        ui.drawOneBtn.disabled = true;
+        ui.drawOneLabel.textContent = '추첨 완료 (7/7)';
+      } else {
+        ui.drawOneBtn.disabled = state.isDrawing || state.isAutoDrawing;
+        ui.drawOneLabel.textContent = total === 6
+          ? '보너스 번호 뽑기 (7/7)'
+          : `하나씩 뽑기 (${total + 1}/7)`;
+      }
+
+      // Auto Draw Button
+      if (total >= 7) {
+        ui.autoDrawBtn.disabled = true;
+        ui.autoDrawIcon.textContent = '✔';
+        ui.autoDrawLabel.textContent = '추첨 완료';
+      } else if (state.isAutoDrawing) {
+        ui.autoDrawBtn.disabled = false;
+        ui.autoDrawIcon.textContent = '⏸';
+        ui.autoDrawLabel.textContent = '자동 추첨 일시정지';
+      } else {
+        ui.autoDrawBtn.disabled = state.isDrawing;
+        ui.autoDrawIcon.textContent = '⚡';
+        ui.autoDrawLabel.textContent = total === 0 ? '연속 자동 추첨' : `나머지 자동 추첨 (${7 - total}개)`;
+      }
+
+      // Sort & Copy Buttons (enabled once all 6 main numbers are drawn)
+      const hasSixMain = state.drawnMain.length === 6;
+      ui.sortToggleBtn.disabled = !hasSixMain;
+      ui.sortBtnLabel.textContent = state.isSorted ? '추첨순 보기' : '번호 정렬';
+      ui.copyBtn.disabled = total === 0;
+    }
+
+    function recordHistoryRound() {
+      state.roundCounter += 1;
+      const now = new Date();
+      const timeStr = now.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      const sortedMain = [...state.drawnMain].sort((a, b) => a - b);
+
+      state.history.unshift({
+        round: state.roundCounter,
+        main: sortedMain,
+        bonus: state.bonusNum,
+        time: timeStr
+      });
+
+      renderHistory();
+    }
+
+    function renderHistory() {
+      ui.historyCountBadge.textContent = `${state.history.length}건`;
+      if (state.history.length === 0) {
+        ui.clearHistoryBtn.classList.add('hidden');
+        ui.historyList.innerHTML = `
+          <div class="text-center py-7 text-xs sm:text-sm text-slate-500 bg-black/25 rounded-2xl border border-white/5">
+            7개 번호 추첨이 완료되면 이곳에 자동으로 기록됩니다.
+          </div>
+        `;
+        return;
+      }
+
+      ui.clearHistoryBtn.classList.remove('hidden');
+      ui.historyList.innerHTML = state.history.map((item) => {
+        const ballsHtml = item.main.map(n =>
+          createBallHTML(n, 'w-7 h-7 sm:w-8 sm:h-8', 'w-4 h-4 sm:w-5 sm:h-5 text-[11px] sm:text-xs')
+        ).join('');
+        const bonusHtml = createBallHTML(item.bonus, 'w-7 h-7 sm:w-8 sm:h-8', 'w-4 h-4 sm:w-5 sm:h-5 text-[11px] sm:text-xs');
+
+        const copyPayload = `제 ${item.round}회 추첨번호: ${item.main.join(', ')} + 보너스 ${item.bonus}`;
+        return `
+          <div class="flex flex-wrap items-center justify-between gap-2 bg-black/35 border border-white/10 rounded-2xl px-3.5 py-2.5 hover:border-white/20 transition-colors">
+            <div class="flex items-center gap-2">
+              <span class="text-xs font-extrabold text-amber-300 bg-amber-500/10 border border-amber-400/25 px-2 py-0.5 rounded-lg">제 ${item.round}회</span>
+              <span class="text-[11px] text-slate-500 hidden sm:inline">${item.time}</span>
+            </div>
+            <div class="flex items-center gap-1 sm:gap-1.5">
+              ${ballsHtml}
+              <span class="text-xs font-black text-slate-500 px-0.5">+</span>
+              <div class="rounded-full ring-2 ring-amber-400/70">${bonusHtml}</div>
+            </div>
+            <button type="button" data-copy="${copyPayload}" class="history-copy-btn text-[11px] font-bold text-slate-300 hover:text-white bg-white/5 hover:bg-white/15 px-2.5 py-1 rounded-lg transition-colors cursor-pointer">
+              복사
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      // Attach copy listeners to history rows
+      ui.historyList.querySelectorAll('.history-copy-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          copyTextToClipboard(btn.getAttribute('data-copy'));
+        });
+      });
+    }
+
+    // Clipboard helper using document.execCommand('copy') for iFrame compatibility
+    function copyTextToClipboard(text) {
+      try {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        textarea.style.position = 'fixed';
+        textarea.style.left = '-9999px';
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+        showToast('추첨 번호가 클립보드에 복사되었습니다.');
+      } catch (err) {
+        showToast('복사에 실패했습니다.');
+      }
+    }
+
+    let toastTimer = null;
+    function showToast(message) {
+      ui.toastMessage.textContent = message;
+      ui.toast.classList.remove('opacity-0', 'translate-y-3');
+      ui.toast.classList.add('opacity-100', 'translate-y-0');
+
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => {
+        ui.toast.classList.add('opacity-0', 'translate-y-3');
+        ui.toast.classList.remove('opacity-100', 'translate-y-0');
+      }, 2200);
+    }
+
+    // --------------------------------------------------------------------------
+    // 10. Event Listeners & Initialization
+    // --------------------------------------------------------------------------
+    ui.drawOneBtn.addEventListener('click', drawSingleBall);
+    ui.autoDrawBtn.addEventListener('click', toggleAutoDraw);
+    ui.resetBtn.addEventListener('click', resetRound);
+
+    ui.sortToggleBtn.addEventListener('click', () => {
+      if (state.drawnMain.length < 6) return;
+      state.isSorted = !state.isSorted;
+      renderResultSlots(-1);
+      updateUI();
+    });
+
+    ui.copyBtn.addEventListener('click', () => {
+      const mainList = state.isSorted
+        ? [...state.drawnMain].sort((a, b) => a - b)
+        : state.drawnMain;
+      const bonusStr = state.bonusNum !== null ? ` + 보너스 ${state.bonusNum}` : '';
+      copyTextToClipboard(`로또 6/45 추첨번호: ${mainList.join(', ')}${bonusStr}`);
+    });
+
+    ui.soundToggleBtn.addEventListener('click', () => {
+      const nextState = !sound.enabled;
+      sound.setEnabled(nextState);
+      if (nextState) sound.init();
+      ui.soundToggleBtn.setAttribute('aria-pressed', String(nextState));
+      ui.soundIcon.textContent = nextState ? '🔊' : '🔇';
+      ui.soundLabel.textContent = nextState ? '소리 켜짐' : '소리 꺼짐';
+    });
+
+    ui.clearHistoryBtn.addEventListener('click', () => {
+      state.history = [];
+      state.roundCounter = 0;
+      renderHistory();
+      showToast('추첨 기록을 모두 지웠습니다.');
+    });
+
+    window.addEventListener('resize', resizeCanvas);
+
+    // Boot application on window load
+    window.onload = function () {
+      state.balls = createInitialBalls();
+      resizeCanvas();
+      renderResultSlots(-1);
+      updateUI();
+      requestAnimationFrame(renderLoop);
+    };
+  </script>
+</body>
+</html>
